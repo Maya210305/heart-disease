@@ -1,0 +1,16 @@
+{
+  "model": "RandomForest",
+  "accuracy": 0.8913043478260869,
+  "precision": 0.8867924528301887,
+  "recall": 0.9215686274509803,
+  "f1": 0.9038461538461539,
+  "roc_auc": 0.9308345289335246,
+  "form_defaults": {
+    "Age": 55.0,
+    "RestingBP": 130.0,
+    "Cholesterol": 238.0,
+    "FastingBS": 0.0,
+    "MaxHR": 138.0,
+    "Oldpeak": 0.5
+  }
+}

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heart Disease Risk Predictor</title>
+  <style>
+    :root { --bg:#f4f6fa; --card:#fff; --ink:#1c2333; --muted:#667085; --accent:#c8374a; --ok:#1f8a5b; --line:#dde3ee; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+    main { max-width: 760px; margin: 32px auto; padding: 0 16px; }
+    .title-row { display: flex; align-items: center; gap: 12px; margin: 0 0 4px; }
+    .title-row h1 { margin: 0; font-size: 1.7rem; }
+    .heart-icon { width: 44px; height: 44px; flex-shrink: 0; filter: drop-shadow(0 2px 4px rgba(130, 18, 34, .22)); }
+    .sub { color: var(--muted); margin: 0 0 20px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
+    form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+    label { display: flex; flex-direction: column; font-size: .88rem; font-weight: 600; gap: 6px; }
+    label small { font-weight: 400; color: var(--muted); }
+    input, select { padding: 9px 10px; font-size: 1rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+    input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    button { grid-column: 1 / -1; padding: 12px; font-size: 1rem; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 8px; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #result { margin-top: 20px; padding: 18px; border-radius: 10px; display: none; }
+    #result.bad { background: #fdecee; border: 1px solid #f3b8c0; }
+    #result.good { background: #e8f6ef; border: 1px solid #a9dcc3; }
+    #result.err { background: #fff6e0; border: 1px solid #f0d58a; }
+    #result h2 { margin: 0 0 4px; font-size: 1.2rem; }
+    .bar { height: 10px; background: #e6e9f0; border-radius: 5px; margin-top: 10px; overflow: hidden; }
+    .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+    .foot { color: var(--muted); font-size: .8rem; margin-top: 16px; line-height: 1.5; }
+    @media (max-width: 560px) { form { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <div class="title-row">
+    <svg class="heart-icon" viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <radialGradient id="heartBody" cx="42%" cy="42%" r="60%">
+          <stop offset="0%" stop-color="#e55365"/>
+          <stop offset="55%" stop-color="#b82438"/>
+          <stop offset="100%" stop-color="#6e1120"/>
+        </radialGradient>
+        <linearGradient id="aortaGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#d94659"/>
+          <stop offset="100%" stop-color="#8c1829"/>
+        </linearGradient>
+        <linearGradient id="veinGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#5d7ca6"/>
+          <stop offset="100%" stop-color="#354f73"/>
+        </linearGradient>
+      </defs>
+      <!-- Superior vena cava -->
+      <path d="M18 11 L18 26 L25 27 L25 11 Z" fill="url(#veinGrad)"/>
+      <ellipse cx="21.5" cy="11" rx="3.5" ry="1.4" fill="#2c415e"/>
+      <!-- Aortic arch & branches -->
+      <path d="M27 7 L27 13 M32 5 L32 11 M37 7 L37 13" stroke="#9e1c2f" stroke-width="3" stroke-linecap="round"/>
+      <path d="M24 27 C23 14, 30 9, 37 11 C43 13, 45 19, 43 26 L36 27 C36 20, 34 17, 31 18 C29 19, 29 23, 30 27 Z" fill="url(#aortaGrad)"/>
+      <!-- Pulmonary trunk -->
+      <path d="M31 28 C33 21, 41 19, 49 21 L48 26 C42 25, 37 26, 35 31 Z" fill="#527099"/>
+      <!-- Main myocardium / ventricles -->
+      <path d="M20 24 C13 26, 11 36, 15 44 C19 53, 30 59, 40 59 C47 59, 51 53, 51 45 C51 35, 46 27, 38 25 C32 23, 25 22, 20 24 Z" fill="url(#heartBody)"/>
+      <!-- Right auricle / atrium contour -->
+      <path d="M19 25 C14 28, 13 35, 17 39 C21 37, 24 33, 25 27 Z" fill="#9c1b2e" opacity=".7"/>
+      <!-- Left auricle -->
+      <path d="M40 25 C45 26, 48 30, 47 34 C43 34, 40 31, 39 27 Z" fill="#9c1b2e" opacity=".65"/>
+      <!-- Coronary vessels -->
+      <path d="M30 27 C31 35, 34 42, 39 54 M33 37 C28 41, 24 45, 22 50 M35 42 C40 43, 44 46, 47 50" fill="none" stroke="#630d19" stroke-width="1.4" stroke-linecap="round" opacity=".85"/>
+      <path d="M30.5 27 C31.5 35, 34.5 42, 39.5 54" fill="none" stroke="#ec7a88" stroke-width=".6" stroke-linecap="round" opacity=".55"/>
+      <!-- Subtle specular highlight -->
+      <ellipse cx="26" cy="36" rx="4.5" ry="7" transform="rotate(-18 26 36)" fill="#fff" opacity=".12"/>
+    </svg>
+    <h1>Heart Disease Risk Predictor</h1>
+  </div>
+  <p class="sub">Enter the patient's details</p>
+
+  <div class="card">
+    <form id="form">
+      <label>Age <small>years</small>
+        <input type="number" name="Age" min="1" max="120" step="1" value="{{ defaults.Age|round|int }}" required></label>
+      <label>Sex
+        <select name="Sex"><option value="M">Male</option><option value="F">Female</option></select></label>
+
+      <label>Chest pain type
+        <select name="ChestPainType">
+          <option value="ATA">Atypical angina (ATA)</option>
+          <option value="NAP">Non-anginal pain (NAP)</option>
+          <option value="ASY">Asymptomatic (ASY)</option>
+          <option value="TA">Typical angina (TA)</option>
+        </select></label>
+      <label>Resting blood pressure <small>mm Hg</small>
+        <input type="number" name="RestingBP" min="50" max="250" step="1" value="{{ defaults.RestingBP|round|int }}" required></label>
+
+      <label>Cholesterol <small>mg/dl</small>
+        <input type="number" name="Cholesterol" min="50" max="700" step="1" value="{{ defaults.Cholesterol|round|int }}" required></label>
+      <label>Fasting blood sugar &gt; 120 mg/dl
+        <select name="FastingBS"><option value="0">No</option><option value="1">Yes</option></select></label>
+
+      <label>Resting ECG
+        <select name="RestingECG">
+          <option value="Normal">Normal</option>
+          <option value="ST">ST-T wave abnormality</option>
+          <option value="LVH">Left ventricular hypertrophy</option>
+        </select></label>
+      <label>Max heart rate achieved <small>bpm</small>
+        <input type="number" name="MaxHR" min="50" max="250" step="1" value="{{ defaults.MaxHR|round|int }}" required></label>
+
+      <label>Exercise-induced angina
+        <select name="ExerciseAngina"><option value="N">No</option><option value="Y">Yes</option></select></label>
+      <label>Oldpeak <small>ST depression</small>
+        <input type="number" name="Oldpeak" min="-3" max="8" step="0.1" value="{{ '%.1f'|format(defaults.Oldpeak) }}" required></label>
+
+      <label>ST slope
+        <select name="ST_Slope">
+          <option value="Up">Upsloping</option>
+          <option value="Flat">Flat</option>
+          <option value="Down">Downsloping</option>
+        </select></label>
+
+      <button type="submit" id="btn">Predict</button>
+    </form>
+
+    <div id="result" role="status" aria-live="polite">
+      <h2 id="label"></h2>
+      <div id="detail"></div>
+      <div class="bar"><div id="fill"></div></div>
+    </div>
+  </div>
+
+  <p class="foot">Educational project only. This model is trained on a public dataset and
+     is not a medical device. Do not use it to make health decisions.</p>
+</main>
+
+<script>
+  const form = document.getElementById("form");
+  const btn = document.getElementById("btn");
+  const box = document.getElementById("result");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    btn.disabled = true;
+    try {
+      const payload = Object.fromEntries(new FormData(form).entries());
+      const res = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      box.style.display = "block";
+      if (!res.ok) {
+        box.className = "err";
+        document.getElementById("label").textContent = "Check your input";
+        document.getElementById("detail").textContent = data.error;
+        document.getElementById("fill").style.width = "0";
+        return;
+      }
+      const pct = (data.probability * 100).toFixed(1);
+      box.className = data.prediction ? "bad" : "good";
+      document.getElementById("label").textContent = data.label;
+      document.getElementById("detail").textContent = "Model probability of heart disease: " + pct + "%";
+      document.getElementById("fill").style.width = pct + "%";
+    } catch (err) {
+      box.style.display = "block";
+      box.className = "err";
+      document.getElementById("label").textContent = "Could not reach the server";
+      document.getElementById("detail").textContent = String(err);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
